@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pre-Hospital Care Intelligence System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1e3a8a;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 10px;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px;
+      width: 100%;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 16px;
+      background: #e0e7ff;
+      margin: 5px 5px 0 0;
+      font-size: 13px;
+    }
+
+    .critical { background: #fee2e2; color: #b91c1c; }
+    .high { background: #ffedd5; color: #c2410c; }
+    .medium { background: #fef9c3; color: #854d0e; }
+    .low { background: #dcfce7; color: #166534; }
+
+    ul {
+      padding-left: 18px;
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 20px;
+      color: #666;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🚑 Pre-Hospital Care Intelligence System</h1>
+
+<div class="container">
+
+  <!-- AMBULANCE PANEL -->
+  <div class="card">
+    <h2>Ambulance (EMT Input)</h2>
+
+    <label>Chief Complaint</label>
+    <input id="complaint" placeholder="e.g. chest pain, accident, breathless">
+
+    <label>Heart Rate (bpm)</label>
+    <input type="number" id="hr">
+
+    <label>Oxygen Saturation (%)</label>
+    <input type="number" id="spo2">
+
+    <label>Systolic BP (mmHg)</label>
+    <input type="number" id="sbp">
+
+    <label>Respiratory Rate</label>
+    <input type="number" id="rr">
+
+    <label>ETA to Hospital (minutes)</label>
+    <input type="number" id="eta">
+
+    <button onclick="submitCase()">Send to Hospital</button>
+  </div>
+
+  <!-- HOSPITAL PANEL -->
+  <div class="card">
+    <h2>Hospital Dashboard</h2>
+    <div id="output">Waiting for ambulance data...</div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Hackathon Demo • Rule-based AI • No backend required
+</div>
+
+<script>
+  function submitCase() {
+    const complaint = document.getElementById('complaint').value.toLowerCase();
+    const hr = Number(document.getElementById('hr').value);
+    const spo2 = Number(document.getElementById('spo2').value);
+    const sbp = Number(document.getElementById('sbp').value);
+    const rr = Number(document.getElementById('rr').value);
+    const eta = Number(document.getElementById('eta').value);
+
+    let score = 0;
+    let suspected = [];
+
+    if (spo2 < 90) score += 30;
+    if (hr > 130 || hr < 45) score += 25;
+    if (sbp < 90) score += 30;
+    if (rr > 30 || rr < 8) score += 15;
+
+    if (complaint.includes('chest')) suspected.push('Cardiac Emergency');
+    if (complaint.includes('stroke')) suspected.push('Stroke');
+    if (complaint.includes('breath')) suspected.push('Respiratory Failure');
+    if (complaint.includes('accident')) suspected.push('Trauma');
+
+    let severity = 'LOW';
+    let severityClass = 'low';
+
+    if (score >= 70) {
+      severity = 'CRITICAL';
+      severityClass = 'critical';
+    } else if (score >= 45) {
+      severity = 'HIGH';
+      severityClass = 'high';
+    } else if (score >= 25) {
+      severity = 'MEDIUM';
+      severityClass = 'medium';
+    }
+
+    const teams = [];
+    const equipment = [];
+    const pathway = [];
+
+    if (severity === 'CRITICAL' || severity === 'HIGH') {
+      teams.push('ER Team', 'ICU On-call');
+      equipment.push('Ventilator', 'Defibrillator', 'Oxygen');
+    }
+
+    if (suspected.includes('Cardiac Emergency')) {
+      teams.push('Cardiologist');
+      pathway.push('Cath Lab');
+    }
+
+    if (suspected.includes('Stroke')) {
+      teams.push('Neurologist');
+      pathway.push('Stroke Fast Track');
+    }
+
+    const output = `
+      <p><strong>ETA:</strong> ${eta} minutes</p>
+      <p><strong>Severity:</strong>
+        <span class="chip ${severityClass}">${severity}</span>
+      </p>
+
+      <p><strong>Suspected Conditions:</strong><br>
+        ${suspected.map(s => `<span class="chip">${s}</span>`).join('') || 'None'}
+      </p>
+
+      <p><strong>Teams to Prepare:</strong></p>
+      <ul>${teams.map(t => `<li>${t}</li>`).join('')}</ul>
+
+      <p><strong>Equipment:</strong></p>
+      <ul>${equipment.map(e => `<li>${e}</li>`).join('')}</ul>
+
+      <p><strong>Fast-track Pathway:</strong></p>
+      <ul>${pathway.map(p => `<li>${p}</li>`).join('')}</ul>
+    `;
+
+    document.getElementById('output').innerHTML = output;
+  }
+</script>
+
+</body>
+</html>
